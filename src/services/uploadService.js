@@ -1,6 +1,8 @@
 import { apiClient } from "../lib/api.js";
 import {
   ALLOWED_IMAGE_TYPES,
+  MAX_IMAGE_FILE_SIZE_BYTES,
+  MAX_IMAGE_FILE_SIZE_LABEL,
   UPLOAD_FOLDERS,
 } from "../constants/uploads.js";
 
@@ -29,6 +31,18 @@ export const validateImageFile = (file) => {
       valid: false,
       message: "Invalid file type. Allowed types: JPEG, JPG, PNG, WEBP.",
     };
+  }
+
+  if (typeof file.size === "number") {
+    if (file.size <= 0) {
+      return { valid: false, message: "Selected image file is empty." };
+    }
+    if (file.size > MAX_IMAGE_FILE_SIZE_BYTES) {
+      return {
+        valid: false,
+        message: `Image exceeds the ${MAX_IMAGE_FILE_SIZE_LABEL} limit. Please choose a smaller file.`,
+      };
+    }
   }
 
   return { valid: true, contentType };

@@ -123,6 +123,12 @@ function HomeSectionsListPage() {
                         {section.items.length} cards
                       </span>
                     )}
+                    {(section.mobileImage?.url ||
+                      section.items?.some((it) => it.mobileImage?.url)) && (
+                      <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                        Mobile image
+                      </span>
+                    )}
                     <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-500">
                       Order: {section.displayOrder ?? 0}
                     </span>

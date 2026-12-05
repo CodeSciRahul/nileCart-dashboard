@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, LayoutTemplate, Plus, Trash2, Image as ImageIcon } from "lucide-react";
+import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout.jsx";
 import { Button, ButtonLink } from "@/components/ui/button.jsx";
 import { Input } from "@/components/ui/input.jsx";
 import { Label } from "@/components/ui/label.jsx";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.jsx";
-import { ImageUpload } from "@/components/upload/ImageUpload.jsx";
+import { PlatformImagePair } from "@/components/upload/PlatformImagePair.jsx";
 import { UPLOAD_FOLDERS } from "@/constants/uploads.js";
+import { normalizeStoredImage, serializeStoredImage } from "@/lib/storedImage.js";
 import {
   listHomeSections,
   createHomeSection,
@@ -21,21 +22,55 @@ const SECTION_TYPES = [
   { value: "special_offers", label: "Special Offers (4 Price Tiles)" },
   { value: "trending_cards", label: "Trending Now (4 Cards)" },
   { value: "promotional_campaign", label: "Promotional Banner (Full-Width)" },
+  { value: "editorial_banner", label: "Editorial Banner" },
   { value: "hero_banner", label: "Hero Banner Carousel" },
   { value: "recommended_products", label: "Product Grid (e.g. FOR YOU)" },
   { value: "category_highlights", label: "Category Highlights" },
   { value: "custom_marketing", label: "Custom Marketing / Brand Statement" },
-  { value: "banner", label: "Standard Banner" },
-  { value: "grid", label: "Generic Grid" },
+  { value: "seasonal_campaign", label: "Seasonal Campaign" },
+  { value: "popup_campaign", label: "Popup Campaign" },
 ];
 
-const PRODUCT_SOURCES = [
-  { value: "all", label: "All Active Products" },
-  { value: "trending", label: "Trending Products" },
-  { value: "new", label: "New Arrivals" },
-  { value: "sale", label: "On Sale Deals" },
-  { value: "ids", label: "Specific Product IDs" },
-];
+const getSectionImageGuidance = (type, key = "") => {
+  const normalizedKey = String(key || "").toLowerCase();
+
+  if (normalizedKey.includes("clearance")) {
+    return {
+      website:
+        "Recommended: ~4.4:1 wide banner (e.g. 1600×360 px). JPEG, PNG, or WEBP up to 10 MB.",
+      mobile:
+        "Optional. Recommended: ~2.15:1 mobile banner (e.g. 1080×500 px). Falls back to Website Image if unset.",
+    };
+  }
+
+  if (type === "hero_banner") {
+    return {
+      website:
+        "Recommended: 16:9 landscape (e.g. 1376×768 px). JPEG, PNG, or WEBP up to 10 MB.",
+      mobile:
+        "Optional. Recommended: 4:5 portrait (e.g. 1080×1350 px). Falls back to Website Image if unset.",
+    };
+  }
+
+  return {
+    website:
+      "Recommended: 16:9 landscape (e.g. 1376×768 px). JPEG, PNG, or WEBP up to 10 MB.",
+    mobile:
+      "Optional. Recommended: 16:9 or 4:3 mobile banner (e.g. 1080×620 px). Falls back to Website Image if unset.",
+  };
+};
+
+const CARD_WEBSITE_GUIDANCE =
+  "Recommended: 3:4 portrait card (e.g. 896×1200 px). JPEG, PNG, or WEBP up to 10 MB.";
+const CARD_MOBILE_GUIDANCE =
+  "Optional. Recommended: 3:4 or 4:5 portrait card (e.g. 896×1160 px). Falls back to Website Image if unset.";
+
+const isValidImageRef = (img) => {
+  if (!img) return true;
+  const url = typeof img === "string" ? img.trim() : img.url?.trim();
+  if (!url) return true;
+  return /^https?:\/\//i.test(url) || url.startsWith("/");
+};
 
 const emptySectionForm = {
   key: "",
@@ -45,6 +80,7 @@ const emptySectionForm = {
   displayOrder: 0,
   isActive: true,
   image: null,
+  mobileImage: null,
   ctaText: "Shop Now",
   ctaLink: "",
   backgroundColor: "",
@@ -84,7 +120,8 @@ export default function HomeSectionForm() {
       subtitle: found.subtitle || "",
       displayOrder: found.displayOrder ?? 0,
       isActive: found.isActive ?? true,
-      image: found.image || null,
+      image: normalizeStoredImage(found.image),
+      mobileImage: normalizeStoredImage(found.mobileImage),
       ctaText: found.ctaText || "Shop Now",
       ctaLink: found.ctaLink || "",
       backgroundColor: found.backgroundColor || "",
@@ -99,7 +136,8 @@ export default function HomeSectionForm() {
             price: it.price || "",
             link: it.link || "",
             displayOrder: it.displayOrder ?? 0,
-            image: it.image || null,
+            image: normalizeStoredImage(it.image),
+            mobileImage: normalizeStoredImage(it.mobileImage),
           }))
         : [],
       config: {
@@ -128,7 +166,34 @@ export default function HomeSectionForm() {
       toast.error("Section key is required (e.g. special-offers, bestsellers-banner)");
       return;
     }
-    saveMutation.mutate(form);
+
+    if (!isValidImageRef(form.image) || !isValidImageRef(form.mobileImage)) {
+      toast.error("Section image URLs must start with http://, https://, or /.");
+      return;
+    }
+
+    const invalidItemIndex = form.items.findIndex(
+      (it) => !isValidImageRef(it.image) || !isValidImageRef(it.mobileImage)
+    );
+    if (invalidItemIndex !== -1) {
+      toast.error(
+        `Card #${invalidItemIndex + 1} image URLs must start with http://, https://, or /.`
+      );
+      return;
+    }
+
+    const payload = {
+      ...form,
+      image: serializeStoredImage(form.image) ?? null,
+      mobileImage: serializeStoredImage(form.mobileImage) ?? null,
+      items: form.items.map((it) => ({
+        ...it,
+        image: serializeStoredImage(it.image) ?? null,
+        mobileImage: serializeStoredImage(it.mobileImage) ?? null,
+      })),
+    };
+
+    saveMutation.mutate(payload);
   };
 
   const handleAddItem = () => {
@@ -145,6 +210,7 @@ export default function HomeSectionForm() {
           link: "/shop/all",
           displayOrder: prev.items.length + 1,
           image: null,
+          mobileImage: null,
         },
       ],
     }));
@@ -165,12 +231,14 @@ export default function HomeSectionForm() {
     }));
   };
 
+  const sectionGuidance = getSectionImageGuidance(form.type, form.key);
+
   return (
     <DashboardLayout
       title={isEdit ? "Edit Storefront Section" : "Create Storefront Section"}
       variant="admin"
     >
-      <div className="w-full max-w-4xl pb-12">
+      <div className="w-full max-w-5xl pb-12">
         <ButtonLink
           variant="ghost"
           size="sm"
@@ -312,42 +380,35 @@ export default function HomeSectionForm() {
             </CardContent>
           </Card>
 
-          {/* 2. Main Section Banner Image (For Banners, Backgrounds) */}
+          {/* 2. Main Section Banner Images (Website & Mobile App) */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base font-bold">Section Banner Image</CardTitle>
+              <CardTitle className="text-base font-bold">
+                Section Promotional Images
+              </CardTitle>
+              <p className="text-xs text-muted-foreground">
+                Upload separate Website and Mobile App images for promotional banners (e.g. Best Sellers, New Arrivals, Clearance). Mobile falls back to the Website image when unset.
+              </p>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Upload Banner Image</Label>
-                <ImageUpload
-                  value={form.image}
-                  onChange={(img) => setForm({ ...form, image: img })}
-                  folder={UPLOAD_FOLDERS.marketing}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Upload an image for this section (e.g. Best Sellers banner, Clearance banner, New Arrivals).
-                </p>
-              </div>
-
-              <div className="space-y-1.5 pt-2">
-                <Label htmlFor="imgUrl" className="text-xs text-muted-foreground">
-                  Or Direct Image URL / Path
-                </Label>
-                <Input
-                  id="imgUrl"
-                  placeholder="https://... or /images/sections/..."
-                  value={form.image?.url || ""}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      image: e.target.value
-                        ? { url: e.target.value, alt: form.title || form.key }
-                        : null,
-                    })
-                  }
-                />
-              </div>
+            <CardContent>
+              <PlatformImagePair
+                websiteLabel="Website Image"
+                mobileLabel="Mobile App Image"
+                websiteGuidance={sectionGuidance.website}
+                mobileGuidance={sectionGuidance.mobile}
+                websiteValue={form.image}
+                mobileValue={form.mobileImage}
+                onWebsiteChange={(img) => setForm((prev) => ({ ...prev, image: img }))}
+                onMobileChange={(img) =>
+                  setForm((prev) => ({ ...prev, mobileImage: img }))
+                }
+                folder={UPLOAD_FOLDERS.MARKETING}
+                websitePreviewClassName="aspect-[16/9] w-full max-h-52"
+                mobilePreviewClassName="aspect-[16/10] w-full max-h-52"
+                allowDirectUrl
+                idPrefix="section-banner"
+                altFallback={form.title || form.key}
+              />
             </CardContent>
           </Card>
 
@@ -440,28 +501,29 @@ export default function HomeSectionForm() {
                       </div>
 
                       <div className="space-y-2 pt-1">
-                        <Label className="text-xs font-medium">Card Image</Label>
-                        <div className="flex flex-col sm:flex-row gap-3 items-start">
-                          <div className="w-full sm:w-1/2">
-                            <ImageUpload
-                              value={item.image}
-                              onChange={(img) => handleUpdateItem(index, "image", img)}
-                              folder={UPLOAD_FOLDERS.marketing}
-                            />
-                          </div>
-                          <div className="w-full sm:w-1/2 space-y-1">
-                            <Label className="text-[11px] text-muted-foreground">
-                              Or Direct Image URL / Path
-                            </Label>
-                            <Input
-                              placeholder="/images/sections/... or https://..."
-                              value={item.image?.url || ""}
-                              onChange={(e) =>
-                                handleUpdateItem(index, "image", e.target.value ? { url: e.target.value } : null)
-                              }
-                            />
-                          </div>
-                        </div>
+                        <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                          Card Platform Images
+                        </Label>
+                        <PlatformImagePair
+                          websiteLabel="Website Image"
+                          mobileLabel="Mobile App Image"
+                          websiteGuidance={CARD_WEBSITE_GUIDANCE}
+                          mobileGuidance={CARD_MOBILE_GUIDANCE}
+                          websiteValue={item.image}
+                          mobileValue={item.mobileImage}
+                          onWebsiteChange={(img) =>
+                            handleUpdateItem(index, "image", img)
+                          }
+                          onMobileChange={(img) =>
+                            handleUpdateItem(index, "mobileImage", img)
+                          }
+                          folder={UPLOAD_FOLDERS.MARKETING}
+                          websitePreviewClassName="aspect-[3/4] w-36 max-h-48"
+                          mobilePreviewClassName="aspect-[3/4] w-36 max-h-48"
+                          allowDirectUrl
+                          idPrefix={`section-card-${index}`}
+                          altFallback={item.caption || item.title}
+                        />
                       </div>
                     </div>
                   ))}

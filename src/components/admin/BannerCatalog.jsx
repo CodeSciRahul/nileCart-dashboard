@@ -67,6 +67,9 @@ function BannerCard({
             <Badge variant="default">{typeLabel(banner.type)}</Badge>
             <Badge variant={status.variant}>{status.label}</Badge>
             <Badge variant="secondary">Order {banner.displayOrder ?? 0}</Badge>
+            {banner.mobileImage?.url && (
+              <Badge variant="outline">Mobile image</Badge>
+            )}
           </div>
 
           <div className="flex items-start gap-2 text-xs text-muted-foreground">

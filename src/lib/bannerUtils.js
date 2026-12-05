@@ -87,7 +87,7 @@ export const buildBannerPayload = (form) => ({
   description: form.description.trim() || undefined,
   type: form.type || "hero",
   image: serializeStoredImage(form.image),
-  mobileImage: serializeStoredImage(form.mobileImage),
+  mobileImage: serializeStoredImage(form.mobileImage) ?? null,
   ctaText: form.ctaText.trim() || "Shop Now",
   ctaLink: form.ctaLink.trim() || undefined,
   deepLink: buildDeepLinkPayload(form.deepLink),

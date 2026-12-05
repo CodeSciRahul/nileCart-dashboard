@@ -6,8 +6,12 @@ export const UPLOAD_FOLDERS = {
   PROFILES: "profiles",
   PLATFORM_BANNERS: "platform-banners",
   CATEGORIES: "categories",
+  MARKETING: "marketing",
   SELLER_DOCUMENTS: "seller-documents",
 };
+
+export const MAX_IMAGE_FILE_SIZE_BYTES = 10 * 1024 * 1024;
+export const MAX_IMAGE_FILE_SIZE_LABEL = "10 MB";
 
 /** Passed as documentType when folder is SELLER_DOCUMENTS. */
 export const SELLER_DOCUMENT_TYPES = {

@@ -62,7 +62,7 @@ function BannerFormPage() {
       return;
     }
     if (!form.image) {
-      toast.error("Desktop banner image is required.");
+      toast.error("Website banner image is required.");
       return;
     }
     saveMutation.mutate(

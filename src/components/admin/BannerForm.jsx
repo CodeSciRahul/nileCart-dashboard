@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input.jsx";
 import { Label } from "@/components/ui/label.jsx";
 import { Textarea } from "@/components/ui/textarea.jsx";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.jsx";
-import { ImageUpload } from "@/components/upload/ImageUpload.jsx";
+import { PlatformImagePair } from "@/components/upload/PlatformImagePair.jsx";
 import { UPLOAD_FOLDERS } from "@/constants/uploads.js";
 import { BANNER_TYPES } from "@/constants/marketing.js";
 import {
@@ -40,6 +40,7 @@ function Field({ label, hint, children }) {
 }
 
 function BannerPreview({ form, mode }) {
+  const hasDedicatedMobile = Boolean(form.mobileImage?.url);
   const image =
     mode === "mobile"
       ? form.mobileImage?.url || form.image?.url
@@ -56,43 +57,53 @@ function BannerPreview({ form, mode }) {
   }
 
   return (
-    <div
-      className={cn(
-        "relative overflow-hidden rounded-xl bg-brand-cream ring-1 ring-black/5",
-        mode === "mobile" ? "aspect-[9/16] max-w-[220px] mx-auto" : "aspect-[21/9]"
+    <div className="space-y-2">
+      {mode === "mobile" && (
+        <p className="text-center text-[11px] font-medium text-muted-foreground">
+          {hasDedicatedMobile
+            ? "Previewing dedicated Mobile App image"
+            : "No Mobile App image set — previewing Website image fallback"}
+        </p>
       )}
-    >
-      {image ? (
-        <img src={image} alt="" className="absolute inset-0 size-full object-cover" />
-      ) : (
-        <div className="absolute inset-0 bg-gradient-to-br from-brand-cream to-brand-amber/20" />
-      )}
+      <div
+        className={cn(
+          "relative overflow-hidden rounded-xl bg-brand-cream ring-1 ring-black/5",
+          mode === "mobile" ? "mx-auto aspect-[4/5] max-w-[240px]" : "aspect-[21/9]"
+        )}
+      >
+        {image ? (
+          <img src={image} alt="" className="absolute inset-0 size-full object-cover" />
+        ) : (
+          <div className="absolute inset-0 bg-gradient-to-br from-brand-cream to-brand-amber/20" />
+        )}
 
-      {isHero ? (
-        <div className="absolute bottom-3 left-3 bg-black/80 backdrop-blur-xs text-white text-[11px] font-bold px-3 py-1.5 rounded-full shadow-lg">
-          Click redirects to: <span className="text-[#fdd835]">{form.ctaLink || "/shop/all"}</span>
-        </div>
-      ) : (
-        <>
-          <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/25 to-transparent" />
-          <div className="absolute inset-0 flex flex-col justify-center p-4 sm:p-6">
-            {form.subtitle && (
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-brand-amber sm:text-xs">
-                {form.subtitle}
-              </p>
-            )}
-            <h4 className="mt-1 text-base font-black text-white sm:text-xl">
-              {form.title || "Banner title"}
-            </h4>
-            {form.description && (
-              <p className="mt-1 line-clamp-2 text-xs text-white/85">{form.description}</p>
-            )}
-            <span className="mt-3 inline-flex w-fit rounded-full bg-brand-amber px-3 py-1 text-[10px] font-bold text-foreground">
-              {form.ctaText || "Shop Now"}
-            </span>
+        {isHero ? (
+          <div className="absolute bottom-3 left-3 rounded-full bg-black/80 px-3 py-1.5 text-[11px] font-bold text-white shadow-lg backdrop-blur-xs">
+            Click redirects to:{" "}
+            <span className="text-[#fdd835]">{form.ctaLink || "/shop/all"}</span>
           </div>
-        </>
-      )}
+        ) : (
+          <>
+            <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/25 to-transparent" />
+            <div className="absolute inset-0 flex flex-col justify-center p-4 sm:p-6">
+              {form.subtitle && (
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-brand-amber sm:text-xs">
+                  {form.subtitle}
+                </p>
+              )}
+              <h4 className="mt-1 text-base font-black text-white sm:text-xl">
+                {form.title || "Banner title"}
+              </h4>
+              {form.description && (
+                <p className="mt-1 line-clamp-2 text-xs text-white/85">{form.description}</p>
+              )}
+              <span className="mt-3 inline-flex w-fit rounded-full bg-brand-amber px-3 py-1 text-[10px] font-bold text-foreground">
+                {form.ctaText || "Shop Now"}
+              </span>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }
@@ -219,21 +230,34 @@ export function BannerForm({
             </>
           )}
 
-          <FormSection title="Images" description="Desktop image is required; mobile is optional.">
-            <div className="grid gap-4 md:grid-cols-2">
-              <ImageUpload
-                label="Desktop image *"
-                folder={UPLOAD_FOLDERS.PLATFORM_BANNERS}
-                value={form.image}
-                onChange={(image) => setForm((f) => ({ ...f, image }))}
-              />
-              <ImageUpload
-                label="Mobile image"
-                folder={UPLOAD_FOLDERS.PLATFORM_BANNERS}
-                value={form.mobileImage}
-                onChange={(mobileImage) => setForm((f) => ({ ...f, mobileImage }))}
-              />
-            </div>
+          <FormSection
+            title="Platform Images"
+            description="Manage website and mobile application banner images independently. Uploading or removing one does not affect the other."
+          >
+            <PlatformImagePair
+              websiteLabel={
+                form.type === "hero" ? "Website Hero Banner Image *" : "Website Image *"
+              }
+              mobileLabel={
+                form.type === "hero"
+                  ? "Mobile App Hero Banner Image"
+                  : "Mobile App Image"
+              }
+              websiteGuidance={
+                form.type === "hero"
+                  ? "Recommended: 16:9 landscape (e.g. 1376×768 px). JPEG, PNG, or WEBP up to 10 MB."
+                  : "Recommended: 21:9 or 16:9 landscape (e.g. 1376×768 px). Up to 10 MB."
+              }
+              mobileGuidance="Optional. Recommended: 4:5 portrait (e.g. 1080×1350 px). Mobile app falls back to Website image if unset."
+              folder={UPLOAD_FOLDERS.PLATFORM_BANNERS}
+              websiteValue={form.image}
+              mobileValue={form.mobileImage}
+              onWebsiteChange={(image) => setForm((f) => ({ ...f, image }))}
+              onMobileChange={(mobileImage) => setForm((f) => ({ ...f, mobileImage }))}
+              websitePreviewClassName="aspect-[16/9] w-full max-h-52"
+              mobilePreviewClassName="aspect-[4/5] w-40 max-h-52"
+              idPrefix="banner-image"
+            />
           </FormSection>
 
           {form.type !== "hero" && (
