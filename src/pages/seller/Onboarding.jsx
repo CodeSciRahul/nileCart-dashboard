@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import {
   FileText,
@@ -375,7 +375,25 @@ function OnboardingForm() {
             className="scroll-mt-24 mt-8 flex flex-col-reverse gap-3 border-t border-brand-amber/10 pt-6 sm:flex-row sm:items-center sm:justify-between"
           >
             <p className="text-xs text-muted-foreground">
-              By submitting, you agree that your information is accurate and ready for review.
+              By submitting, you agree that your information is accurate and accept our{" "}
+              <Link
+                to="/terms-and-conditions"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-foreground underline underline-offset-4 hover:text-amber-700"
+              >
+                Seller Terms &amp; Conditions
+              </Link>{" "}
+              and{" "}
+              <Link
+                to="/privacy-policy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-foreground underline underline-offset-4 hover:text-amber-700"
+              >
+                Privacy Policy
+              </Link>
+              .
             </p>
             <Button type="submit" disabled={mutation.isPending} size="lg" className="gap-1.5 px-6">
               <Sparkles className="size-4" />

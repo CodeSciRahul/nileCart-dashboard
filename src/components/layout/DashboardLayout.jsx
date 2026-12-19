@@ -116,8 +116,17 @@ export function Sidebar({ variant = "seller" }) {
           );
         })}
       </nav>
-      <div className="border-t border-sidebar-border p-3">
+      <div className="space-y-2 border-t border-sidebar-border p-3">
         <p className="truncate px-3 text-xs text-brand-gray">{user?.email}</p>
+        <div className="flex items-center gap-3 px-3 text-[11px] text-brand-gray">
+          <Link to="/terms-and-conditions" className="hover:text-foreground hover:underline">
+            Terms
+          </Link>
+          <span>·</span>
+          <Link to="/privacy-policy" className="hover:text-foreground hover:underline">
+            Privacy
+          </Link>
+        </div>
       </div>
     </aside>
   );

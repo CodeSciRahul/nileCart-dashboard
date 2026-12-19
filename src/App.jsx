@@ -5,6 +5,8 @@ import { GuestRoute, ProtectedRoute, LoadingScreen } from "./components/Protecte
 import { getDefaultRouteForUser } from "./lib/redirect.js";
 import { setUnauthorizedHandler } from "./lib/api.js";
 import Auth from "./pages/Auth.jsx";
+import PrivacyPolicy from "./pages/privacyPolicy.tsx";
+import TermsAndConditions from "./pages/termsAndConditions.tsx";
 import SellerHome from "./pages/seller/SellerHome.jsx";
 import Onboarding from "./pages/seller/Onboarding.jsx";
 import Profile from "./pages/seller/Profile.jsx";
@@ -64,6 +66,8 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/auth" element={<GuestRoute><Auth /></GuestRoute>} />
+      <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+      <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
       <Route path="/login" element={<Navigate to="/auth" replace />} />
       <Route path="/signup" element={<Navigate to="/auth" replace />} />
       <Route path="/" element={<RootRedirect />} />

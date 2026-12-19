@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { ArrowLeft, KeyRound, Loader2, Lock, Mail, ShieldCheck } from "lucide-react";
 import { Button } from "../components/ui/button.jsx";
 import { Input } from "../components/ui/input.jsx";
@@ -405,6 +406,24 @@ export default function Auth() {
             </div>
           )}
         </div>
+
+        <p className="mt-5 text-center text-xs leading-relaxed text-muted-foreground">
+          By continuing, you agree to the{" "}
+          <Link
+            to="/terms-and-conditions"
+            className="font-medium text-foreground underline underline-offset-4 hover:text-amber-700"
+          >
+            Seller Terms &amp; Conditions
+          </Link>{" "}
+          and{" "}
+          <Link
+            to="/privacy-policy"
+            className="font-medium text-foreground underline underline-offset-4 hover:text-amber-700"
+          >
+            Privacy Policy
+          </Link>
+          .
+        </p>
       </div>
     </AuthLayout>
   );
