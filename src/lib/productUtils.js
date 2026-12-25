@@ -1,4 +1,5 @@
 import { normalizeStoredImages, serializeStoredImages } from "@/lib/storedImage.js";
+import { formatCurrency } from "@/lib/currency.js";
 
 export const createVariant = (overrides = {}) => ({
   key: crypto.randomUUID(),
@@ -58,5 +59,7 @@ export const getVariantPriceRange = (variants) => {
   if (!prices.length) return null;
   const min = Math.min(...prices);
   const max = Math.max(...prices);
-  return min === max ? `₹${min}` : `₹${min} – ₹${max}`;
+  return min === max
+    ? formatCurrency(min)
+    : `${formatCurrency(min)} – ${formatCurrency(max)}`;
 };

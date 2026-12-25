@@ -1,3 +1,5 @@
+import { formatCurrency } from "@/lib/currency.js";
+
 export const emptyCouponForm = {
   code: "",
   description: "",
@@ -86,4 +88,4 @@ export const formatCouponDate = (value) => {
 export const formatDiscount = (coupon) =>
   coupon.discountType === "percentage"
     ? `${coupon.discountValue}%`
-    : `₹${coupon.discountValue}`;
+    : formatCurrency(coupon.discountValue);

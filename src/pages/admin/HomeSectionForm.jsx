@@ -317,7 +317,7 @@ export default function HomeSectionForm() {
                     </Label>
                     <Input
                       id="subtitle"
-                      placeholder="e.g. FROM ₹390, NEW ARRIVALS, 20-60% OFF"
+                      placeholder="e.g. FROM USh 10,000, NEW ARRIVALS, 20-60% OFF"
                       value={form.subtitle}
                       onChange={(e) => setForm({ ...form, subtitle: e.target.value })}
                     />
@@ -484,7 +484,7 @@ export default function HomeSectionForm() {
                         <div className="space-y-1">
                           <Label className="text-xs font-medium">Price / Highlight</Label>
                           <Input
-                            placeholder="e.g. ₹90, ₹590, ₹890"
+                            placeholder="e.g. USh 5,000, USh 10,000, USh 50,000"
                             value={item.price || ""}
                             onChange={(e) => handleUpdateItem(index, "price", e.target.value)}
                           />

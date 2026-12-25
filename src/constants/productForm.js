@@ -61,7 +61,7 @@ export const PRODUCT_FORM_GUIDE_STEPS = [
       "Price and MRP are required and must be greater than zero.",
       "Stock defaults to 0 if left empty.",
     ],
-    example: "SKU: TOP-BLK-M · Size M · Color Black · ₹299 / MRP ₹495",
+    example: "SKU: TOP-BLK-M · Size M · Color Black · USh 25,000 / MRP USh 40,000",
   },
 ];
 

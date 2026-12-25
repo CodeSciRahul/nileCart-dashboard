@@ -52,14 +52,14 @@ export const COUPON_GUIDE_STEPS = [
     icon: Percent,
     title: "Discount type & value",
     summary:
-      "Percentage discounts reduce the order by a % of the total. Flat discounts subtract a fixed rupee amount.",
+      "Percentage discounts reduce the order by a % of the total. Flat discounts subtract a fixed USh amount.",
     details: [
       "Percentage: use for promotions like 15% off. Set a max discount cap to limit savings on large orders.",
-      "Flat: use for fixed savings like ₹200 off. The discount cannot exceed the order total.",
+      "Flat: use for fixed savings like USh 5,000 off. The discount cannot exceed the order total.",
       "Min order amount: require a minimum cart value before the coupon applies (0 = no minimum).",
       "Max discount only applies to percentage-type coupons.",
     ],
-    example: "20% off, min ₹999, max discount ₹500 → saves up to ₹500 on qualifying orders",
+    example: "20% off, min USh 50,000, max discount USh 10,000 → saves up to USh 10,000 on qualifying orders",
   },
   {
     icon: Users,

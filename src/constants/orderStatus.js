@@ -1,3 +1,5 @@
+import { formatCurrency } from "@/lib/currency.js";
+
 export const ALL_ORDER_STATUSES = [
   "placed",
   "confirmed",
@@ -66,5 +68,4 @@ export const PRE_PICKUP_SHIPMENT_STATUSES = new Set([
   "pickup_failed",
 ]);
 
-export const formatUGX = (amount) =>
-  `UGX ${Number(amount || 0).toLocaleString("en-US")}`;
+export const formatUGX = (amount) => formatCurrency(amount);

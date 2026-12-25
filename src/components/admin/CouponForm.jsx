@@ -9,6 +9,7 @@ import {
   COUPON_FORM_SECTIONS,
 } from "@/constants/couponForm.js";
 import { cn } from "@/lib/utils";
+import { CURRENCY_CONFIG, formatCurrency } from "@/lib/currency.js";
 import {
   BookOpen,
   CalendarClock,
@@ -87,11 +88,11 @@ function CouponSummaryPanel({ form, selectedProducts, isEdit }) {
             <p className="mt-1 text-sm font-semibold text-foreground/90">
               {form.discountType === "percentage"
                 ? `${form.discountValue}% off`
-                : `₹${form.discountValue} off`}
+                : `${formatCurrency(form.discountValue)} off`}
             </p>
             {Number(form.minOrderAmount) > 0 && (
               <p className="mt-2 text-xs text-foreground/80">
-                Min order ₹{form.minOrderAmount}
+                Min order {formatCurrency(form.minOrderAmount)}
               </p>
             )}
           </div>
@@ -238,7 +239,7 @@ export function CouponForm({
                     id="description"
                     value={form.description}
                     onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                    placeholder="20% off on orders above ₹999"
+                    placeholder="20% off on orders above USh 50,000"
                   />
                 </Field>
               </FormSection>
@@ -253,7 +254,7 @@ export function CouponForm({
                 <div className="flex flex-wrap gap-2">
                   {[
                     { value: "percentage", label: "Percentage off" },
-                    { value: "flat", label: "Flat amount (₹)" },
+                    { value: "flat", label: `Flat amount (${CURRENCY_CONFIG.currencySymbol})` },
                   ].map(({ value, label }) => (
                     <button
                       key={value}
@@ -273,7 +274,11 @@ export function CouponForm({
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field
-                    label={form.discountType === "percentage" ? "Discount % *" : "Discount amount (₹) *"}
+                    label={
+                      form.discountType === "percentage"
+                        ? "Discount % *"
+                        : `Discount amount (${CURRENCY_CONFIG.currencySymbol}) *`
+                    }
                     htmlFor="discountValue"
                   >
                     <Input
@@ -283,11 +288,15 @@ export function CouponForm({
                       step="any"
                       value={form.discountValue}
                       onChange={(e) => setForm((f) => ({ ...f, discountValue: e.target.value }))}
-                      placeholder={form.discountType === "percentage" ? "20" : "500"}
+                      placeholder={form.discountType === "percentage" ? "20" : "5000"}
                       required
                     />
                   </Field>
-                  <Field label="Min order amount (₹)" htmlFor="minOrderAmount" hint="0 = no minimum.">
+                  <Field
+                    label={`Min order amount (${CURRENCY_CONFIG.currencySymbol})`}
+                    htmlFor="minOrderAmount"
+                    hint="0 = no minimum."
+                  >
                     <Input
                       id="minOrderAmount"
                       type="number"
@@ -298,7 +307,7 @@ export function CouponForm({
                   </Field>
                   {form.discountType === "percentage" && (
                     <Field
-                      label="Max discount cap (₹)"
+                      label={`Max discount cap (${CURRENCY_CONFIG.currencySymbol})`}
                       htmlFor="maxDiscount"
                       hint="Optional ceiling on how much a % discount can save."
                     >
@@ -308,7 +317,7 @@ export function CouponForm({
                         min="0"
                         value={form.maxDiscount}
                         onChange={(e) => setForm((f) => ({ ...f, maxDiscount: e.target.value }))}
-                        placeholder="e.g. 500"
+                        placeholder="e.g. 10000"
                       />
                     </Field>
                   )}
