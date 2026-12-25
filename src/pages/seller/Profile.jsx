@@ -318,12 +318,12 @@ function ProfileForm() {
                 >
                   <div className="grid gap-4 md:grid-cols-2">
                     <div className="md:col-span-2">
-                      <Field label="Address line">
-                        <Input value={form.addressLine} onChange={set("addressLine")} />
+                      <Field label="Address line *" hint="Required for Tookan rider pickup.">
+                        <Input value={form.addressLine} onChange={set("addressLine")} required />
                       </Field>
                     </div>
-                    <Field label="City">
-                      <Input value={form.city} onChange={set("city")} />
+                    <Field label="City *">
+                      <Input value={form.city} onChange={set("city")} required />
                     </Field>
                     <Field label="State / Region">
                       <Input value={form.state} onChange={set("state")} />

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { DashboardLayout } from "@/components/layout/DashboardLayout.jsx";
 import { ProtectedRoute } from "@/components/ProtectedRoute.jsx";
@@ -98,7 +98,10 @@ function OrderDetailPage() {
       if (res?.dispatch?.created) {
         toast.success("Marked packed & Tookan courier pickup requested");
       } else if (res?.dispatch?.deferred) {
-        toast.warning("Marked packed — Tookan dispatch queued for retry");
+        toast.error(
+          res.dispatch.error ||
+            "Tookan dispatch failed — please review dispatch issue and retry."
+        );
       } else {
         toast.success("Shipment marked packed");
       }
@@ -144,6 +147,8 @@ function OrderDetailPage() {
 
   const canAccept = shipment?.status === "pending";
   const canPack = ["pending", "confirmed"].includes(shipment?.status);
+  const canRetryDispatch =
+    shipment?.status === "packed" && !shipment?.tookan?.pickupJobId;
   const canReject =
     shipment &&
     shipment.status !== "cancelled" &&
@@ -256,13 +261,29 @@ function OrderDetailPage() {
                 </div>
               )}
 
+              {shipment.tookan?.lastError && !shipment.tookan?.pickupJobId && (
+                <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive space-y-2">
+                  <p>
+                    <strong>Tookan Sync Error:</strong> {shipment.tookan.lastError}
+                  </p>
+                  {/pickup/i.test(shipment.tookan.lastError) && (
+                    <Link
+                      to="/seller/profile"
+                      className="inline-flex font-semibold underline underline-offset-2"
+                    >
+                      Update Store Pickup Address in Profile →
+                    </Link>
+                  )}
+                </div>
+              )}
+
               {shipment.failureReason && (
                 <p className="rounded-md border border-destructive/30 bg-destructive/10 p-2 text-xs text-destructive">
                   Issue: {shipment.failureReason}
                 </p>
               )}
 
-              {(canPack || canReschedule) && (
+              {(canPack || canRetryDispatch || canReschedule) && (
                 <div className="space-y-1.5">
                   <Label className="text-xs">Optional Pickup Time</Label>
                   <Input
@@ -293,6 +314,17 @@ function OrderDetailPage() {
                   >
                     <PackageCheck className="mr-1.5 size-4" />
                     Mark Packed & Request Pickup
+                  </Button>
+                )}
+
+                {canRetryDispatch && (
+                  <Button
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => packMutation.mutate()}
+                  >
+                    <Truck className="mr-1.5 size-4" />
+                    Retry Tookan Pickup Request
                   </Button>
                 )}
 

@@ -163,6 +163,11 @@ function OnboardingForm() {
   const handleSubmit = (e) => {
     e.preventDefault();
 
+    if (!form.addressLine?.trim() || !form.city?.trim()) {
+      toast.error("Please enter your store pickup address line and city.");
+      return;
+    }
+
     if (!validateDocuments()) {
       return;
     }
@@ -284,17 +289,17 @@ function OnboardingForm() {
                 id={onboardingStepId(3)}
                 step={3}
                 icon={MapPin}
-                title="Address"
-                description="Your registered business or operating address."
+                title="Pickup Address"
+                description="Your registered business & courier pickup address (required for Tookan dispatch)."
               >
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="md:col-span-2">
-                    <Field label="Address line">
-                      <Input value={form.addressLine} onChange={set("addressLine")} />
+                    <Field label="Address line *">
+                      <Input value={form.addressLine} onChange={set("addressLine")} required />
                     </Field>
                   </div>
-                  <Field label="City">
-                    <Input value={form.city} onChange={set("city")} />
+                  <Field label="City *">
+                    <Input value={form.city} onChange={set("city")} required />
                   </Field>
                   <Field label="State">
                     <Input value={form.state} onChange={set("state")} />

@@ -236,6 +236,11 @@ function AdminOrderDetailPage() {
                     {s.tookan?.fleetName || "Unassigned"} · Sync:{" "}
                     {s.tookan?.syncState || "idle"}
                   </div>
+                  {s.tookan?.lastError && !s.tookan?.pickupJobId && (
+                    <p className="text-xs text-destructive">
+                      Tookan Error: {s.tookan.lastError}
+                    </p>
+                  )}
                   {s.failureReason && (
                     <p className="text-xs text-destructive">Failure: {s.failureReason}</p>
                   )}
