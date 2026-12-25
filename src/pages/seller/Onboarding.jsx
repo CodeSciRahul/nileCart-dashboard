@@ -94,8 +94,10 @@ function OnboardingForm() {
     addressLine: "",
     city: "",
     state: "",
-    country: "",
+    country: "Uganda",
     pincode: "",
+    latitude: "",
+    longitude: "",
     accountHolderName: "",
     accountNumber: "",
     ifscCode: "",
@@ -140,12 +142,39 @@ function OnboardingForm() {
     return true;
   };
 
+  const detectCoordinates = () => {
+    if (!navigator.geolocation) {
+      toast.error("Geolocation is not supported in this browser");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setForm((f) => ({
+          ...f,
+          latitude: String(pos.coords.latitude),
+          longitude: String(pos.coords.longitude),
+        }));
+        toast.success("Store coordinates detected");
+      },
+      () => toast.error("Could not detect current location")
+    );
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
+
+    if (!form.addressLine?.trim() || !form.city?.trim()) {
+      toast.error("Please enter your store pickup address line and city.");
+      return;
+    }
 
     if (!validateDocuments()) {
       return;
     }
+
+    const lat = form.latitude !== "" ? Number(form.latitude) : undefined;
+    const lng = form.longitude !== "" ? Number(form.longitude) : undefined;
+    const hasCoords = Number.isFinite(lat) && Number.isFinite(lng);
 
     mutation.mutate({
       name: form.name,
@@ -163,6 +192,7 @@ function OnboardingForm() {
         state: form.state,
         country: form.country,
         pincode: form.pincode,
+        ...(hasCoords ? { coordinates: { latitude: lat, longitude: lng } } : {}),
       },
       bankDetails: {
         accountHolderName: form.accountHolderName,
@@ -259,17 +289,17 @@ function OnboardingForm() {
                 id={onboardingStepId(3)}
                 step={3}
                 icon={MapPin}
-                title="Address"
-                description="Your registered business or operating address."
+                title="Pickup Address"
+                description="Your registered business & courier pickup address (required for Tookan dispatch)."
               >
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="md:col-span-2">
-                    <Field label="Address line">
-                      <Input value={form.addressLine} onChange={set("addressLine")} />
+                    <Field label="Address line *">
+                      <Input value={form.addressLine} onChange={set("addressLine")} required />
                     </Field>
                   </div>
-                  <Field label="City">
-                    <Input value={form.city} onChange={set("city")} />
+                  <Field label="City *">
+                    <Input value={form.city} onChange={set("city")} required />
                   </Field>
                   <Field label="State">
                     <Input value={form.state} onChange={set("state")} />
@@ -279,6 +309,29 @@ function OnboardingForm() {
                   </Field>
                   <Field label="Pincode">
                     <Input value={form.pincode} onChange={set("pincode")} />
+                  </Field>
+                  <div className="md:col-span-2">
+                    <Button type="button" variant="outline" size="sm" onClick={detectCoordinates}>
+                      Detect Store Coordinates
+                    </Button>
+                  </div>
+                  <Field label="Latitude">
+                    <Input
+                      type="number"
+                      step="any"
+                      value={form.latitude}
+                      onChange={set("latitude")}
+                      placeholder="0.3136"
+                    />
+                  </Field>
+                  <Field label="Longitude">
+                    <Input
+                      type="number"
+                      step="any"
+                      value={form.longitude}
+                      onChange={set("longitude")}
+                      placeholder="32.5811"
+                    />
                   </Field>
                 </div>
               </FormSection>

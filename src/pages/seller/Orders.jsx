@@ -15,6 +15,12 @@ import { Badge } from "@/components/ui/badge.jsx";
 import { Pagination } from "@/components/ui/pagination.jsx";
 import { getSellerOrders } from "@/services/orderService.js";
 import { queryKeys } from "@/lib/queryKeys.js";
+import {
+  ALL_ORDER_STATUSES,
+  ORDER_STATUS_LABELS,
+  SHIPMENT_STATUS_LABELS,
+  formatUGX,
+} from "@/constants/orderStatus.js";
 import { useState } from "react";
 
 function OrdersPage() {
@@ -40,15 +46,14 @@ function OrdersPage() {
         <Select
           value={status}
           onChange={(e) => handleStatusChange(e.target.value)}
-          className="w-48"
+          className="w-52"
         >
           <option value="">All statuses</option>
-          <option value="placed">Placed</option>
-          <option value="confirmed">Confirmed</option>
-          <option value="packed">Packed</option>
-          <option value="shipped">Shipped</option>
-          <option value="delivered">Delivered</option>
-          <option value="cancelled">Cancelled</option>
+          {ALL_ORDER_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {ORDER_STATUS_LABELS[s] || s}
+            </option>
+          ))}
         </Select>
       </div>
 
@@ -64,31 +69,46 @@ function OrdersPage() {
                 <TableHead>Order #</TableHead>
                 <TableHead>Customer</TableHead>
                 <TableHead>Total</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>Order Status</TableHead>
+                <TableHead>Delivery</TableHead>
                 <TableHead>Date</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {orders.map((order) => (
-                <TableRow key={order._id}>
-                  <TableCell>{order.orderNumber}</TableCell>
-                  <TableCell>{order.user?.name || order.user?.email || "—"}</TableCell>
-                  <TableCell>₹{order.total}</TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">{order.orderStatus}</Badge>
-                  </TableCell>
-                  <TableCell>{new Date(order.createdAt).toLocaleDateString()}</TableCell>
-                  <TableCell className="text-right">
-                    <Link
-                      to={`/seller/orders/${order._id}`}
-                      className="text-primary text-sm hover:underline"
-                    >
-                      View
-                    </Link>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {orders.map((order) => {
+                const shipment = order.shipments?.[0];
+                return (
+                  <TableRow key={order._id}>
+                    <TableCell className="font-medium">{order.orderNumber}</TableCell>
+                    <TableCell>{order.user?.name || order.user?.email || "—"}</TableCell>
+                    <TableCell>{formatUGX(shipment?.itemsSubtotal ?? order.total)}</TableCell>
+                    <TableCell>
+                      <Badge variant="secondary">
+                        {ORDER_STATUS_LABELS[order.orderStatus] || order.orderStatus}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {shipment ? (
+                        <Badge variant="outline">
+                          {SHIPMENT_STATUS_LABELS[shipment.status] || shipment.status}
+                        </Badge>
+                      ) : (
+                        "—"
+                      )}
+                    </TableCell>
+                    <TableCell>{new Date(order.createdAt).toLocaleDateString()}</TableCell>
+                    <TableCell className="text-right">
+                      <Link
+                        to={`/seller/orders/${order._id}`}
+                        className="text-primary text-sm font-medium hover:underline"
+                      >
+                        Manage
+                      </Link>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
 

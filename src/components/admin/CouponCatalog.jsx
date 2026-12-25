@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge.jsx";
 import { Button, ButtonLink } from "@/components/ui/button.jsx";
 import { Card } from "@/components/ui/card.jsx";
 import { formatCouponDate, formatDiscount } from "@/lib/couponUtils.js";
+import { CURRENCY_CONFIG, formatCurrency } from "@/lib/currency.js";
 import {
   CalendarClock,
   Edit3,
@@ -52,18 +53,18 @@ function CouponCard({ coupon, index, onEdit, onToggle, isToggling }) {
             {isPercentage ? (
               <Percent className="size-5" />
             ) : (
-              <span className="text-sm font-black">₹</span>
+              <span className="text-xs font-black">{CURRENCY_CONFIG.currencySymbol}</span>
             )}
           </span>
-          <p className="mt-3 text-4xl font-black leading-none tracking-tight">
-            {isPercentage ? `${coupon.discountValue}%` : `₹${coupon.discountValue}`}
+          <p className="mt-3 text-3xl font-black leading-none tracking-tight text-center">
+            {isPercentage ? `${coupon.discountValue}%` : formatCurrency(coupon.discountValue)}
           </p>
           <p className="mt-1 text-xs font-bold uppercase tracking-[0.25em] text-foreground/80">
             {isPercentage ? "Off" : "Flat off"}
           </p>
           {coupon.minOrderAmount > 0 && (
             <p className="mt-3 rounded-full bg-brand-white/30 px-2.5 py-0.5 text-[10px] font-semibold">
-              Min ₹{coupon.minOrderAmount}
+              Min {formatCurrency(coupon.minOrderAmount)}
             </p>
           )}
         </div>

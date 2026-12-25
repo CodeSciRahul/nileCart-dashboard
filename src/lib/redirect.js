@@ -8,7 +8,9 @@ export const getDefaultRouteForUser = (user) => {
 
   if (user.role === "seller") {
     if (!user.seller) return "/seller/onboarding";
-    if (user.seller.approvalStatus === "Approved") return "/seller";
+    if (user.seller.approvalStatus === "Approved" && user.seller.isActive !== false) {
+      return "/seller";
+    }
     return "/seller/profile";
   }
 
@@ -17,6 +19,8 @@ export const getDefaultRouteForUser = (user) => {
 };
 
 export const isApprovedSeller = (user) =>
-  user?.role === "seller" && user?.seller?.approvalStatus === "Approved";
+  user?.role === "seller" &&
+  user?.seller?.approvalStatus === "Approved" &&
+  user?.seller?.isActive !== false;
 
 export const hasSellerProfile = (user) => !!user?.seller;

@@ -15,6 +15,9 @@ export const rejectSeller = (id, payload) =>
 export const deactivateSeller = (id) =>
   apiClient.patch(`/admin/sellers/${id}/deactivate`);
 
+export const reactivateSeller = (id) =>
+  apiClient.patch(`/admin/sellers/${id}/reactivate`);
+
 export const listUsers = (params) => apiClient.get("/admin/users", { params });
 
 export const updateUserStatus = (id, payload) =>
@@ -22,8 +25,33 @@ export const updateUserStatus = (id, payload) =>
 
 export const getAdminOrders = (params) => apiClient.get("/admin/orders", { params });
 
+export const getAdminOrder = (id) => apiClient.get(`/admin/orders/${id}`);
+
 export const updateAdminOrderStatus = (id, payload) =>
   apiClient.patch(`/admin/orders/${id}/status`, payload);
+
+export const listAdminShipments = (params) =>
+  apiClient.get("/admin/shipments", { params });
+
+export const retryShipmentDispatch = (shipmentId, payload = {}) =>
+  apiClient.post(`/admin/shipments/${shipmentId}/retry-task`, payload);
+
+export const assignShipmentAgent = (shipmentId, payload) =>
+  apiClient.post(`/admin/shipments/${shipmentId}/assign`, payload);
+
+export const reAutoAssignShipment = (shipmentId) =>
+  apiClient.post(`/admin/shipments/${shipmentId}/re-autoassign`);
+
+export const cancelShipmentTask = (shipmentId) =>
+  apiClient.post(`/admin/shipments/${shipmentId}/cancel-task`);
+
+export const approveReturnShipment = (shipmentId) =>
+  apiClient.post(`/admin/shipments/${shipmentId}/approve-return`);
+
+export const getTookanTeams = () => apiClient.get("/admin/tookan/teams");
+
+export const getTookanAgents = (params) =>
+  apiClient.get("/admin/tookan/agents", { params });
 
 export const listCoupons = () => apiClient.get("/admin/coupons");
 
