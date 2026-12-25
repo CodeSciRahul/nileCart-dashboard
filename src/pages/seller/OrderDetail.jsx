@@ -1,23 +1,48 @@
+import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { DashboardLayout } from "@/components/layout/DashboardLayout.jsx";
 import { ProtectedRoute } from "@/components/ProtectedRoute.jsx";
 import { Button } from "@/components/ui/button.jsx";
+import { Input } from "@/components/ui/input.jsx";
+import { Label } from "@/components/ui/label.jsx";
 import { Select } from "@/components/ui/table.jsx";
 import { Badge } from "@/components/ui/badge.jsx";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card.jsx";
-import { getSellerOrder, updateSellerOrderStatus } from "@/services/orderService.js";
+import {
+  getSellerOrder,
+  updateSellerOrderStatus,
+  acceptSellerShipment,
+  rejectSellerShipment,
+  packSellerShipment,
+  rescheduleSellerShipment,
+} from "@/services/orderService.js";
 import { queryKeys } from "@/lib/queryKeys.js";
-import { useState } from "react";
 import { toast } from "sonner";
-
-import { SELLER_ORDER_STATUSES } from "@/constants/orderStatus.js";
+import {
+  ExternalLink,
+  MapPin,
+  PackageCheck,
+  ShieldCheck,
+  Truck,
+  XCircle,
+} from "lucide-react";
+import {
+  ORDER_STATUS_LABELS,
+  PRE_PICKUP_SHIPMENT_STATUSES,
+  SELLER_ORDER_STATUSES,
+  SHIPMENT_STATUS_LABELS,
+  formatUGX,
+} from "@/constants/orderStatus.js";
 
 function OrderDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [status, setStatus] = useState("");
+  const [rejectReason, setRejectReason] = useState("");
+  const [showRejectBox, setShowRejectBox] = useState(false);
+  const [pickupSlot, setPickupSlot] = useState("");
 
   const { data, isLoading } = useQuery({
     queryKey: queryKeys.seller.order(id),
@@ -25,14 +50,73 @@ function OrderDetailPage() {
   });
 
   const order = data?.order;
+  const shipment = order?.shipments?.find((s) => s.type !== "return") || order?.shipments?.[0];
 
-  const mutation = useMutation({
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.seller.order(id) });
+    queryClient.invalidateQueries({ queryKey: ["seller", "orders"] });
+  };
+
+  const legacyStatusMutation = useMutation({
     mutationFn: (payload) => updateSellerOrderStatus(id, payload),
     onSuccess: () => {
       toast.success("Order status updated");
-      queryClient.invalidateQueries({ queryKey: queryKeys.seller.order(id) });
-      queryClient.invalidateQueries({ queryKey: ["seller", "orders"] });
+      invalidate();
     },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const acceptMutation = useMutation({
+    mutationFn: () => acceptSellerShipment(id, shipment._id),
+    onSuccess: () => {
+      toast.success("Order accepted");
+      invalidate();
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const rejectMutation = useMutation({
+    mutationFn: () =>
+      rejectSellerShipment(id, shipment._id, {
+        reason: rejectReason.trim() || "Rejected by seller",
+      }),
+    onSuccess: () => {
+      toast.success("Shipment rejected and inventory restored");
+      setShowRejectBox(false);
+      setRejectReason("");
+      invalidate();
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const packMutation = useMutation({
+    mutationFn: () =>
+      packSellerShipment(id, shipment._id, {
+        ...(pickupSlot ? { scheduledPickupAt: new Date(pickupSlot).toISOString() } : {}),
+      }),
+    onSuccess: (res) => {
+      if (res?.dispatch?.created) {
+        toast.success("Marked packed & Tookan courier pickup requested");
+      } else if (res?.dispatch?.deferred) {
+        toast.warning("Marked packed — Tookan dispatch queued for retry");
+      } else {
+        toast.success("Shipment marked packed");
+      }
+      invalidate();
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const rescheduleMutation = useMutation({
+    mutationFn: () =>
+      rescheduleSellerShipment(id, shipment._id, {
+        scheduledPickupAt: pickupSlot ? new Date(pickupSlot).toISOString() : undefined,
+      }),
+    onSuccess: () => {
+      toast.success("Pickup/delivery rescheduled");
+      invalidate();
+    },
+    onError: (err) => toast.error(err.message),
   });
 
   if (isLoading) {
@@ -51,6 +135,26 @@ function OrderDetailPage() {
     );
   }
 
+  const busy =
+    acceptMutation.isPending ||
+    rejectMutation.isPending ||
+    packMutation.isPending ||
+    rescheduleMutation.isPending ||
+    legacyStatusMutation.isPending;
+
+  const canAccept = shipment?.status === "pending";
+  const canPack = ["pending", "confirmed"].includes(shipment?.status);
+  const canReject =
+    shipment &&
+    shipment.status !== "cancelled" &&
+    shipment.status !== "returned" &&
+    PRE_PICKUP_SHIPMENT_STATUSES.has(shipment.status);
+  const canReschedule = ["pickup_failed", "delivery_failed"].includes(shipment?.status);
+
+  const displayItems = shipment?.items?.length ? shipment.items : order.items;
+  const trackingLink =
+    shipment?.tookan?.deliveryTrackingLink || shipment?.tookan?.pickupTrackingLink;
+
   return (
     <DashboardLayout title={`Order ${order.orderNumber}`} variant="seller">
       <div className="mb-4">
@@ -62,40 +166,245 @@ function OrderDetailPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className="flex flex-wrap items-center gap-2">
               Order info
-              <Badge variant="secondary">{order.orderStatus}</Badge>
+              <Badge variant="secondary">
+                {ORDER_STATUS_LABELS[order.orderStatus] || order.orderStatus}
+              </Badge>
+              {shipment && (
+                <Badge variant="outline">
+                  {SHIPMENT_STATUS_LABELS[shipment.status] || shipment.status}
+                </Badge>
+              )}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             <p>Customer: {order.user?.name || order.user?.email}</p>
-            <p>Total: ₹{order.total}</p>
-            <p>Payment: {order.paymentMethod} ({order.paymentStatus})</p>
+            <p>
+              Shipment Total:{" "}
+              <strong>{formatUGX(shipment?.itemsSubtotal ?? order.total)}</strong>
+            </p>
+            <p>
+              Payment: {order.paymentMethod?.toUpperCase()} ({order.paymentStatus})
+            </p>
             <p>Placed: {new Date(order.createdAt).toLocaleString()}</p>
+            {order.shippingAddress && (
+              <div className="mt-2 rounded-md border border-border bg-muted/30 p-3 text-xs space-y-1">
+                <p className="flex items-center gap-1 font-semibold">
+                  <MapPin className="size-3.5" /> Delivery Destination
+                </p>
+                <p>
+                  {order.shippingAddress.fullName} · {order.shippingAddress.mobileNumber}
+                </p>
+                <p>
+                  {[
+                    order.shippingAddress.addressLine,
+                    order.shippingAddress.locality,
+                    order.shippingAddress.city,
+                    order.shippingAddress.state,
+                    order.shippingAddress.country,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                </p>
+              </div>
+            )}
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Update status</CardTitle>
-          </CardHeader>
-          <CardContent className="flex gap-2">
-            <Select value={status} onChange={(e) => setStatus(e.target.value)} className="flex-1">
-              <option value="">Select status</option>
-              {SELLER_ORDER_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </Select>
-            <Button
-              disabled={!status || mutation.isPending}
-              onClick={() => mutation.mutate({ status })}
-            >
-              Update
-            </Button>
-          </CardContent>
-        </Card>
+        {shipment ? (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2">
+                  <Truck className="size-4" /> Fulfillment & Tookan Dispatch
+                </span>
+                {shipment.tookan?.syncState && shipment.tookan.syncState !== "idle" && (
+                  <Badge variant="outline">Sync: {shipment.tookan.syncState}</Badge>
+                )}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 text-sm">
+              {shipment.tookan?.pickupJobId && (
+                <div className="rounded-md border border-border bg-muted/30 p-3 space-y-1 text-xs">
+                  <p>
+                    Tookan Pickup Job: <strong>#{shipment.tookan.pickupJobId}</strong> ·
+                    Delivery Job: <strong>#{shipment.tookan.deliveryJobId || "—"}</strong>
+                  </p>
+                  {shipment.tookan.fleetName && (
+                    <p>
+                      Courier: <strong>{shipment.tookan.fleetName}</strong>
+                      {shipment.tookan.fleetPhone ? ` (${shipment.tookan.fleetPhone})` : ""}
+                    </p>
+                  )}
+                  {shipment.otp?.pickupOtp && (
+                    <p className="flex items-center gap-1 text-amber-700 font-semibold">
+                      <ShieldCheck className="size-3.5" /> Pickup Handoff OTP:{" "}
+                      {shipment.otp.pickupOtp}
+                    </p>
+                  )}
+                  {trackingLink && (
+                    <a
+                      href={trackingLink}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-primary hover:underline pt-1"
+                    >
+                      Open Live Tookan Map <ExternalLink className="size-3" />
+                    </a>
+                  )}
+                </div>
+              )}
+
+              {shipment.failureReason && (
+                <p className="rounded-md border border-destructive/30 bg-destructive/10 p-2 text-xs text-destructive">
+                  Issue: {shipment.failureReason}
+                </p>
+              )}
+
+              {(canPack || canReschedule) && (
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Optional Pickup Time</Label>
+                  <Input
+                    type="datetime-local"
+                    value={pickupSlot}
+                    onChange={(e) => setPickupSlot(e.target.value)}
+                  />
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-2">
+                {canAccept && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => acceptMutation.mutate()}
+                  >
+                    Accept Order
+                  </Button>
+                )}
+
+                {canPack && (
+                  <Button
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => packMutation.mutate()}
+                  >
+                    <PackageCheck className="mr-1.5 size-4" />
+                    Mark Packed & Request Pickup
+                  </Button>
+                )}
+
+                {canReschedule && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => rescheduleMutation.mutate()}
+                  >
+                    Reschedule Pickup
+                  </Button>
+                )}
+
+                {canReject && !showRejectBox && (
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    disabled={busy}
+                    onClick={() => setShowRejectBox(true)}
+                  >
+                    <XCircle className="mr-1.5 size-4" />
+                    Reject Shipment
+                  </Button>
+                )}
+              </div>
+
+              {showRejectBox && (
+                <div className="space-y-2 rounded-md border border-destructive/30 p-3">
+                  <Label className="text-xs">Rejection reason</Label>
+                  <Input
+                    placeholder="e.g. Out of stock / damaged item"
+                    value={rejectReason}
+                    onChange={(e) => setRejectReason(e.target.value)}
+                  />
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      disabled={busy}
+                      onClick={() => rejectMutation.mutate()}
+                    >
+                      Confirm Rejection
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setShowRejectBox(false)}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {shipment.pod?.signatureUrl || shipment.pod?.imageUrls?.length > 0 ? (
+                <div className="space-y-1 border-t border-border pt-2 text-xs">
+                  <p className="font-semibold">Proof of Delivery</p>
+                  <div className="flex flex-wrap gap-2">
+                    {shipment.pod.signatureUrl && (
+                      <a
+                        href={shipment.pod.signatureUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-primary hover:underline"
+                      >
+                        Signature Image
+                      </a>
+                    )}
+                    {shipment.pod.imageUrls?.map((url, idx) => (
+                      <a
+                        key={idx}
+                        href={url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-primary hover:underline"
+                      >
+                        Photo #{idx + 1}
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle>Update status</CardTitle>
+            </CardHeader>
+            <CardContent className="flex gap-2">
+              <Select
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+                className="flex-1"
+              >
+                <option value="">Select status</option>
+                {SELLER_ORDER_STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {ORDER_STATUS_LABELS[s] || s}
+                  </option>
+                ))}
+              </Select>
+              <Button
+                disabled={!status || legacyStatusMutation.isPending}
+                onClick={() => legacyStatusMutation.mutate({ status })}
+              >
+                Update
+              </Button>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       <Card className="mt-4">
@@ -104,12 +413,13 @@ function OrderDetailPage() {
         </CardHeader>
         <CardContent>
           <ul className="space-y-2 text-sm">
-            {order.items.map((item, i) => (
+            {displayItems.map((item, i) => (
               <li key={i} className="flex justify-between border-b border-border pb-2">
                 <span>
                   {item.title} × {item.quantity}
+                  {item.size ? ` (${item.size})` : ""}
                 </span>
-                <span>₹{item.price * item.quantity}</span>
+                <span>{formatUGX(item.price * item.quantity)}</span>
               </li>
             ))}
           </ul>

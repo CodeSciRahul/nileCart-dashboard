@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { DashboardLayout } from "@/components/layout/DashboardLayout.jsx";
 import { ProtectedRoute } from "@/components/ProtectedRoute.jsx";
@@ -18,7 +19,11 @@ import { getAdminOrders, updateAdminOrderStatus } from "@/services/adminService.
 import { queryKeys } from "@/lib/queryKeys.js";
 import { toast } from "sonner";
 
-import { ALL_ORDER_STATUSES } from "@/constants/orderStatus.js";
+import {
+  ALL_ORDER_STATUSES,
+  ORDER_STATUS_LABELS,
+  formatUGX,
+} from "@/constants/orderStatus.js";
 
 function AdminOrdersPage() {
   const queryClient = useQueryClient();
@@ -66,7 +71,7 @@ function AdminOrdersPage() {
           <option value="">All statuses</option>
           {ALL_ORDER_STATUSES.map((s) => (
             <option key={s} value={s}>
-              {s}
+              {ORDER_STATUS_LABELS[s] || s}
             </option>
           ))}
         </Select>
@@ -89,11 +94,20 @@ function AdminOrdersPage() {
           <TableBody>
             {orders.map((order) => (
               <TableRow key={order._id}>
-                <TableCell>{order.orderNumber}</TableCell>
+                <TableCell className="font-medium">
+                  <Link
+                    to={`/admin/orders/${order._id}`}
+                    className="text-primary hover:underline"
+                  >
+                    {order.orderNumber}
+                  </Link>
+                </TableCell>
                 <TableCell>{order.user?.email || "—"}</TableCell>
-                <TableCell>₹{order.total}</TableCell>
+                <TableCell>{formatUGX(order.total)}</TableCell>
                 <TableCell>
-                  <Badge variant="secondary">{order.orderStatus}</Badge>
+                  <Badge variant="secondary">
+                    {ORDER_STATUS_LABELS[order.orderStatus] || order.orderStatus}
+                  </Badge>
                 </TableCell>
                 <TableCell className="text-right">
                   {updateId === order._id ? (
@@ -106,7 +120,7 @@ function AdminOrdersPage() {
                         <option value="">Status</option>
                         {ALL_ORDER_STATUSES.map((s) => (
                           <option key={s} value={s}>
-                            {s}
+                            {ORDER_STATUS_LABELS[s] || s}
                           </option>
                         ))}
                       </Select>
@@ -122,9 +136,14 @@ function AdminOrdersPage() {
                       </Button>
                     </div>
                   ) : (
-                    <Button size="sm" variant="outline" onClick={() => setUpdateId(order._id)}>
-                      Update
-                    </Button>
+                    <div className="flex justify-end gap-2">
+                      <Button size="sm" variant="outline" asChild>
+                        <Link to={`/admin/orders/${order._id}`}>Manage</Link>
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => setUpdateId(order._id)}>
+                        Update
+                      </Button>
+                    </div>
                   )}
                 </TableCell>
               </TableRow>

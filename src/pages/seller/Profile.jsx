@@ -74,8 +74,11 @@ function ProfileForm() {
     addressLine: "",
     city: "",
     state: "",
-    country: "",
+    country: "Uganda",
     pincode: "",
+    latitude: "",
+    longitude: "",
+    pickupPhone: "",
     accountHolderName: "",
     accountNumber: "",
     ifscCode: "",
@@ -95,8 +98,17 @@ function ProfileForm() {
         addressLine: seller.address?.addressLine || "",
         city: seller.address?.city || "",
         state: seller.address?.state || "",
-        country: seller.address?.country || "",
+        country: seller.address?.country || "Uganda",
         pincode: seller.address?.pincode || "",
+        latitude:
+          seller.address?.coordinates?.latitude != null
+            ? String(seller.address.coordinates.latitude)
+            : "",
+        longitude:
+          seller.address?.coordinates?.longitude != null
+            ? String(seller.address.coordinates.longitude)
+            : "",
+        pickupPhone: seller.tookan?.pickupPhone || "",
         accountHolderName: seller.bankDetails?.accountHolderName || "",
         accountNumber: seller.bankDetails?.accountNumber || "",
         ifscCode: seller.bankDetails?.ifscCode || "",
@@ -142,25 +154,49 @@ function ProfileForm() {
     return true;
   };
 
+  const detectCoordinates = () => {
+    if (!navigator.geolocation) {
+      toast.error("Geolocation is not supported in this browser");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setForm((f) => ({
+          ...f,
+          latitude: String(pos.coords.latitude),
+          longitude: String(pos.coords.longitude),
+        }));
+        toast.success("Pickup coordinates detected");
+      },
+      () => toast.error("Could not detect current location")
+    );
+  };
+
   const buildProfilePayload = () => {
+    const lat = form.latitude !== "" ? Number(form.latitude) : undefined;
+    const lng = form.longitude !== "" ? Number(form.longitude) : undefined;
+    const hasCoords = Number.isFinite(lat) && Number.isFinite(lng);
+
     const payload = {
       storeName: form.storeName,
       description: form.description,
       tinNumber: form.tinNumber,
       logo: serializeStoredImage(form.logo),
       banner: serializeStoredImage(form.banner),
-    };
-
-    if (isRejected) {
-      payload.nationalId = form.nationalId;
-      payload.documents = serializeSellerDocuments(form.documents);
-      payload.address = {
+      pickupPhone: form.pickupPhone || undefined,
+      address: {
         addressLine: form.addressLine,
         city: form.city,
         state: form.state,
         country: form.country,
         pincode: form.pincode,
-      };
+        ...(hasCoords ? { coordinates: { latitude: lat, longitude: lng } } : {}),
+      },
+    };
+
+    if (isRejected) {
+      payload.nationalId = form.nationalId;
+      payload.documents = serializeSellerDocuments(form.documents);
       payload.bankDetails = {
         accountHolderName: form.accountHolderName,
         accountNumber: form.accountNumber,
@@ -269,6 +305,65 @@ function ProfileForm() {
                   </div>
                 </div>
               </FormSection>
+
+              {!isRejected && (
+                <FormSection
+                  step={3}
+                  icon={MapPin}
+                  title="Pickup address & courier coordinates"
+                  description="Used by Tookan riders to pick up packed orders from your store."
+                >
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div className="md:col-span-2">
+                      <Field label="Address line">
+                        <Input value={form.addressLine} onChange={set("addressLine")} />
+                      </Field>
+                    </div>
+                    <Field label="City">
+                      <Input value={form.city} onChange={set("city")} />
+                    </Field>
+                    <Field label="State / Region">
+                      <Input value={form.state} onChange={set("state")} />
+                    </Field>
+                    <Field label="Country">
+                      <Input value={form.country} onChange={set("country")} />
+                    </Field>
+                    <Field label="Postal / Pincode">
+                      <Input value={form.pincode} onChange={set("pincode")} />
+                    </Field>
+                    <Field label="Pickup contact phone">
+                      <Input
+                        value={form.pickupPhone}
+                        onChange={set("pickupPhone")}
+                        placeholder="+256..."
+                      />
+                    </Field>
+                    <div className="flex items-end">
+                      <Button type="button" variant="outline" onClick={detectCoordinates}>
+                        Detect Pickup Coordinates
+                      </Button>
+                    </div>
+                    <Field label="Latitude">
+                      <Input
+                        type="number"
+                        step="any"
+                        value={form.latitude}
+                        onChange={set("latitude")}
+                        placeholder="0.3136"
+                      />
+                    </Field>
+                    <Field label="Longitude">
+                      <Input
+                        type="number"
+                        step="any"
+                        value={form.longitude}
+                        onChange={set("longitude")}
+                        placeholder="32.5811"
+                      />
+                    </Field>
+                  </div>
+                </FormSection>
+              )}
 
               {isRejected && (
                 <>

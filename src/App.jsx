@@ -19,6 +19,8 @@ import Sellers from "./pages/admin/Sellers.jsx";
 import AdminSellerDetail from "./pages/admin/AdminSellerDetail.jsx";
 import Users from "./pages/admin/Users.jsx";
 import AdminOrders from "./pages/admin/AdminOrders.jsx";
+import AdminOrderDetail from "./pages/admin/AdminOrderDetail.jsx";
+import AdminShipments from "./pages/admin/AdminShipments.jsx";
 import CouponsList from "./pages/admin/CouponsList.jsx";
 import AdminCouponForm from "./pages/admin/CouponFormPage.jsx";
 import Banners from "./pages/admin/Banners.jsx";
@@ -174,6 +176,22 @@ function AppRoutes() {
         element={
           <ProtectedRoute roles={["admin"]}>
             <AdminOrders />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/orders/:id"
+        element={
+          <ProtectedRoute roles={["admin"]}>
+            <AdminOrderDetail />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/shipments"
+        element={
+          <ProtectedRoute roles={["admin"]}>
+            <AdminShipments />
           </ProtectedRoute>
         }
       />
