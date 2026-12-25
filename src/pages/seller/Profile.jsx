@@ -62,6 +62,8 @@ function ProfileForm() {
   const seller = data?.seller;
   const isPending = seller?.approvalStatus === "Pending";
   const isRejected = seller?.approvalStatus === "Rejected";
+  const isDeactivated =
+    seller?.approvalStatus === "Approved" && seller?.isActive === false;
   const canEditApplication = isPending || isRejected;
 
   const [form, setForm] = useState({
@@ -235,6 +237,7 @@ function ProfileForm() {
         <ProfileAlert
           isRejected={isRejected}
           isPending={isPending}
+          isDeactivated={isDeactivated}
           rejectionReason={seller?.rejectionReason}
         />
 

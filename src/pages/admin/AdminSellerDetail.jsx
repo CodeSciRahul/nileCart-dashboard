@@ -19,11 +19,12 @@ import {
   approveSeller,
   rejectSeller,
   deactivateSeller,
+  reactivateSeller,
 } from "@/services/adminService.js";
 import { normalizeSellerDocuments } from "@/lib/storedImage.js";
 import { queryKeys } from "@/lib/queryKeys.js";
 import { toast } from "sonner";
-import { CheckCircle2, PowerOff, XCircle } from "lucide-react";
+import { CheckCircle2, Power, PowerOff, XCircle } from "lucide-react";
 
 function AdminSellerDetailPage() {
   const { id } = useParams();
@@ -72,6 +73,15 @@ function AdminSellerDetailPage() {
     mutationFn: () => deactivateSeller(id),
     onSuccess: () => {
       toast.success("Seller deactivated");
+      invalidateSellerQueries();
+    },
+    onError: (err) => toast.error(err.message),
+  });
+
+  const reactivateMutation = useMutation({
+    mutationFn: () => reactivateSeller(id),
+    onSuccess: () => {
+      toast.success("Seller reactivated");
       invalidateSellerQueries();
     },
     onError: (err) => toast.error(err.message),
@@ -230,6 +240,17 @@ function AdminSellerDetailPage() {
             >
               <PowerOff className="size-4" />
               Deactivate seller
+            </Button>
+          )}
+
+          {isApproved && seller.isActive === false && (
+            <Button
+              onClick={() => reactivateMutation.mutate()}
+              disabled={reactivateMutation.isPending}
+              className="gap-1.5"
+            >
+              <Power className="size-4" />
+              Reactivate seller
             </Button>
           )}
         </div>

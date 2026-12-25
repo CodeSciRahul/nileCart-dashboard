@@ -7,7 +7,7 @@ import { queryKeys } from "@/lib/queryKeys.js";
 import { ProtectedRoute } from "@/components/ProtectedRoute.jsx";
 
 function SellerHomePage() {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: queryKeys.seller.stats,
     queryFn: getSellerStats,
   });
@@ -27,6 +27,11 @@ function SellerHomePage() {
           Your store performance at a glance.
         </p>
       </div>
+      {isError && (
+        <div className="mb-4 rounded-xl border border-destructive/25 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          {error?.message || "Unable to load store statistics."}
+        </div>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map(({ label, value, icon }, index) => (
           <StatCard

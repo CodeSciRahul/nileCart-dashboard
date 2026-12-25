@@ -9,6 +9,7 @@ import {
 } from "@/constants/sellerApproval.js";
 import {
   ArrowRight,
+  Ban,
   Mail,
   Sparkles,
   Store,
@@ -18,18 +19,32 @@ function SellerCard({ seller, index, activeTab }) {
   const ownerLabel = seller.user?.email || seller.user?.name || "—";
   const status = seller.approvalStatus || activeTab;
   const variant = SELLER_APPROVAL_STATUS_VARIANT[status] || "secondary";
+  const isDeactivated = seller.isActive === false;
+  const isApproved = status === "Approved";
 
   return (
     <Card
-      className="group/seller relative overflow-hidden border-brand-amber/20 p-0 transition-all duration-500 hover:-translate-y-0.5 hover:border-brand-amber/35 hover:shadow-lg hover:shadow-brand-amber/10 animate-in fade-in slide-in-from-bottom-3 [animation-fill-mode:both]"
+      className={cn(
+        "group/seller relative overflow-hidden p-0 transition-all duration-500 hover:-translate-y-0.5 hover:shadow-lg animate-in fade-in slide-in-from-bottom-3 [animation-fill-mode:both]",
+        isDeactivated
+          ? "border-destructive/30 bg-destructive/[0.02] hover:border-destructive/50 hover:shadow-destructive/10"
+          : "border-brand-amber/20 hover:border-brand-amber/35 hover:shadow-brand-amber/10"
+      )}
       style={{ animationDelay: `${index * 70}ms`, animationDuration: "400ms" }}
     >
       <div className="pointer-events-none absolute -right-10 -top-10 size-32 rounded-full bg-brand-amber/10 blur-2xl transition-opacity group-hover/seller:opacity-80" />
 
       <div className="relative flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="flex min-w-0 flex-1 items-start gap-4">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-cream via-brand-white to-brand-cream text-brand-amber shadow-sm ring-1 ring-brand-amber/20 transition-transform duration-300 group-hover/seller:scale-105">
-            <Store className="size-5" />
+          <span
+            className={cn(
+              "flex size-12 shrink-0 items-center justify-center rounded-2xl shadow-sm ring-1 transition-transform duration-300 group-hover/seller:scale-105",
+              isDeactivated
+                ? "bg-destructive/10 text-destructive ring-destructive/20"
+                : "bg-gradient-to-br from-brand-cream via-brand-white to-brand-cream text-brand-amber ring-brand-amber/20"
+            )}
+          >
+            {isDeactivated ? <Ban className="size-5" /> : <Store className="size-5" />}
           </span>
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -37,11 +52,21 @@ function SellerCard({ seller, index, activeTab }) {
                 {seller.storeName || "Unnamed store"}
               </h3>
               <Badge variant={variant}>{status}</Badge>
+              {(isApproved || isDeactivated) && (
+                <Badge variant={isDeactivated ? "destructive" : "success"}>
+                  {isDeactivated ? "Deactivated" : "Active"}
+                </Badge>
+              )}
             </div>
             <p className="flex items-center gap-1.5 truncate text-sm text-muted-foreground">
               <Mail className="size-3.5 shrink-0 text-brand-amber" />
               {ownerLabel}
             </p>
+            {isDeactivated && (
+              <p className="text-xs font-medium text-destructive">
+                Store deactivated — products are hidden from the storefront.
+              </p>
+            )}
           </div>
         </div>
 
@@ -108,7 +133,7 @@ export function SellerApplicationsCatalog({
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {SELLER_APPLICATION_TABS.map(({ id, icon: Icon, description }) => (
+        {SELLER_APPLICATION_TABS.map(({ id, icon: Icon }) => (
           <Button
             key={id}
             type="button"

@@ -15,6 +15,9 @@ export const rejectSeller = (id, payload) =>
 export const deactivateSeller = (id) =>
   apiClient.patch(`/admin/sellers/${id}/deactivate`);
 
+export const reactivateSeller = (id) =>
+  apiClient.patch(`/admin/sellers/${id}/reactivate`);
+
 export const listUsers = (params) => apiClient.get("/admin/users", { params });
 
 export const updateUserStatus = (id, payload) =>

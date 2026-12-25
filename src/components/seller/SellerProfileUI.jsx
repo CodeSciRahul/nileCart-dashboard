@@ -6,11 +6,8 @@ import {
   AlertCircle,
   Clock,
   ImageIcon,
-  Landmark,
-  MapPin,
   Sparkles,
   Store,
-  Type,
 } from "lucide-react";
 
 import { SELLER_APPROVAL_STATUS_VARIANT } from "@/constants/sellerApproval.js";
@@ -66,7 +63,21 @@ export function ProfileHero({ seller, logoUrl }) {
   );
 }
 
-export function ProfileAlert({ isRejected, isPending, rejectionReason }) {
+export function ProfileAlert({ isRejected, isPending, isDeactivated, rejectionReason }) {
+  if (isDeactivated) {
+    return (
+      <div className="flex items-start gap-3 rounded-xl border border-destructive/20 bg-destructive/10 p-4 animate-in fade-in slide-in-from-top-2 duration-400">
+        <AlertCircle className="mt-0.5 size-5 shrink-0 text-destructive" />
+        <div>
+          <p className="text-sm font-semibold text-destructive">Store deactivated</p>
+          <p className="mt-1 text-sm text-destructive/90">
+            Your seller store is currently deactivated. Contact platform support to reactivate your account.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   if (isRejected && rejectionReason) {
     return (
       <div className="flex items-start gap-3 rounded-xl border border-destructive/20 bg-destructive/10 p-4 animate-in fade-in slide-in-from-top-2 duration-400">
