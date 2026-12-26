@@ -195,14 +195,51 @@ export function SellerDetailGrid({ seller, documents }) {
         <InfoRow label="Pincode" value={seller.address?.pincode} />
       </DetailSection>
 
-      <DetailSection title="Bank details" icon={Landmark} index={3}>
-        <InfoRow
-          label="Account holder"
-          value={seller.bankDetails?.accountHolderName}
-          icon={Landmark}
-        />
-        <InfoRow label="Account number" value={seller.bankDetails?.accountNumber} />
-        <InfoRow label="IFSC code" value={seller.bankDetails?.ifscCode} />
+      <DetailSection title="Payout details (UGX)" icon={Landmark} index={3}>
+        {seller.payoutProfile?.method === "mobile_money" ? (
+          <>
+            <InfoRow label="Method" value="Uganda Mobile Money" icon={Landmark} />
+            <InfoRow label="Network" value={seller.payoutProfile.network} />
+            <InfoRow label="Mobile number" value={seller.payoutProfile.phoneNumber} />
+            <InfoRow
+              label="Recipient name"
+              value={
+                seller.payoutProfile.accountHolderName ||
+                seller.bankDetails?.accountHolderName
+              }
+            />
+          </>
+        ) : (
+          <>
+            <InfoRow
+              label="Method"
+              value={seller.payoutProfile?.method === "bank" ? "Uganda Bank" : "Bank / Legacy"}
+              icon={Landmark}
+            />
+            <InfoRow
+              label="Account holder"
+              value={
+                seller.payoutProfile?.accountHolderName ||
+                seller.bankDetails?.accountHolderName
+              }
+            />
+            <InfoRow
+              label="Account number"
+              value={
+                seller.payoutProfile?.accountNumber ||
+                seller.bankDetails?.accountNumber
+              }
+            />
+            <InfoRow
+              label="Bank / Routing code"
+              value={
+                seller.payoutProfile?.bankName
+                  ? `${seller.payoutProfile.bankName} (${seller.payoutProfile.bankCode})`
+                  : seller.payoutProfile?.bankCode || seller.bankDetails?.ifscCode
+              }
+            />
+          </>
+        )}
       </DetailSection>
 
       <DetailSection title="Branding" icon={Sparkles} index={4} className="lg:col-span-2">

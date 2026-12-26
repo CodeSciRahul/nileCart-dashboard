@@ -10,6 +10,7 @@ import {
 import { DashboardLayout } from "@/components/layout/DashboardLayout.jsx";
 import { ProtectedRoute } from "@/components/ProtectedRoute.jsx";
 import { StatCard } from "@/components/ui/stat-card.jsx";
+import { EarningsOverviewSection } from "@/components/dashboard/EarningsOverviewSection.jsx";
 import { getAdminStats } from "@/services/adminService.js";
 import { queryKeys } from "@/lib/queryKeys.js";
 
@@ -32,22 +33,32 @@ function AdminHomePage() {
 
   return (
     <DashboardLayout title="Admin Dashboard" variant="admin">
-      <div className="mb-6">
-        <p className="text-sm text-muted-foreground">
-          Overview of marketplace activity and pending actions.
-        </p>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {cards.map(({ label, value, icon }, index) => (
-          <StatCard
-            key={label}
-            label={label}
-            value={value}
-            icon={icon}
-            index={index}
-            isLoading={isLoading}
-          />
-        ))}
+      <div className="space-y-8">
+        <div>
+          <div className="mb-4">
+            <p className="text-sm text-muted-foreground">
+              Overview of marketplace activity and pending actions.
+            </p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {cards.map(({ label, value, icon }, index) => (
+              <StatCard
+                key={label}
+                label={label}
+                value={value}
+                icon={icon}
+                index={index}
+                isLoading={isLoading}
+              />
+            ))}
+          </div>
+        </div>
+
+        <EarningsOverviewSection
+          earnings={data?.earnings}
+          isLoading={isLoading}
+          role="admin"
+        />
       </div>
     </DashboardLayout>
   );

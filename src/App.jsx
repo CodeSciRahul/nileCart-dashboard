@@ -14,6 +14,7 @@ import Products from "./pages/seller/Products.jsx";
 import ProductForm from "./pages/seller/ProductForm.jsx";
 import Orders from "./pages/seller/Orders.jsx";
 import OrderDetail from "./pages/seller/OrderDetail.jsx";
+import SellerPayouts from "./pages/seller/Payouts.jsx";
 import AdminHome from "./pages/admin/AdminHome.jsx";
 import Sellers from "./pages/admin/Sellers.jsx";
 import AdminSellerDetail from "./pages/admin/AdminSellerDetail.jsx";
@@ -135,6 +136,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute roles={["seller"]} requireApprovedSeller>
             <OrderDetail />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/seller/payouts"
+        element={
+          <ProtectedRoute roles={["seller"]} requireApprovedSeller>
+            <SellerPayouts />
           </ProtectedRoute>
         }
       />

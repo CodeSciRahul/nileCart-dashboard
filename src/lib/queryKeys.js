@@ -5,6 +5,7 @@ export const queryKeys = {
   seller: {
     profile: ["seller", "profile"],
     stats: ["seller", "stats"],
+    earnings: ["seller", "earnings"],
     products: (filters) => ["seller", "products", filters],
     orders: (filters) => ["seller", "orders", filters],
     order: (id) => ["seller", "orders", id],
@@ -17,6 +18,11 @@ export const queryKeys = {
     orders: (filters) => ["admin", "orders", filters],
     order: (id) => ["admin", "orders", "detail", id],
     shipments: (filters) => ["admin", "shipments", filters],
+    payoutSummary: ["admin", "payouts", "summary"],
+    payoutEligible: ["admin", "payouts", "eligible"],
+    payoutCodPending: ["admin", "payouts", "cod-pending"],
+    payouts: (filters) => ["admin", "payouts", "list", filters],
+    payoutPreview: (sellerId) => ["admin", "payouts", "preview", sellerId],
     tookanTeams: ["admin", "tookan", "teams"],
     tookanAgents: ["admin", "tookan", "agents"],
     coupons: ["admin", "coupons"],
@@ -24,6 +30,9 @@ export const queryKeys = {
     announcements: ["admin", "announcements"],
     categories: ["admin", "categories"],
     homeSections: ["admin", "homeSections"],
+  },
+  payments: {
+    ugandaBanks: ["payments", "banks", "ug"],
   },
   categories: {
     all: ["categories"],
