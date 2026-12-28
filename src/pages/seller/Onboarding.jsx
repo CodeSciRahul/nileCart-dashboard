@@ -19,6 +19,7 @@ import {
   BrandingPreview,
   FormSection,
 } from "@/components/seller/SellerProfileUI.jsx";
+import { PayoutProfileFields } from "@/components/seller/PayoutProfileFields.jsx";
 import {
   Field,
   OnboardingHero,
@@ -98,6 +99,12 @@ function OnboardingForm() {
     pincode: "",
     latitude: "",
     longitude: "",
+    payoutMethod: "mobile_money",
+    payoutNetwork: "MTN",
+    payoutPhone: "",
+    bankCode: "",
+    bankName: "",
+    branchCode: "",
     accountHolderName: "",
     accountNumber: "",
     ifscCode: "",
@@ -194,10 +201,29 @@ function OnboardingForm() {
         pincode: form.pincode,
         ...(hasCoords ? { coordinates: { latitude: lat, longitude: lng } } : {}),
       },
+      payoutProfile:
+        form.payoutMethod === "mobile_money"
+          ? {
+              method: "mobile_money",
+              currency: "UGX",
+              network: form.payoutNetwork || "MTN",
+              phoneNumber: form.payoutPhone,
+              accountHolderName: form.accountHolderName || form.name,
+            }
+          : {
+              method: "bank",
+              currency: "UGX",
+              bankCode: form.bankCode,
+              bankName: form.bankName,
+              branchCode: form.branchCode,
+              accountNumber: form.accountNumber,
+              accountHolderName: form.accountHolderName || form.name,
+            },
       bankDetails: {
-        accountHolderName: form.accountHolderName,
-        accountNumber: form.accountNumber,
-        ifscCode: form.ifscCode,
+        accountHolderName: form.accountHolderName || form.name,
+        accountNumber:
+          form.payoutMethod === "mobile_money" ? form.payoutPhone : form.accountNumber,
+        ifscCode: form.payoutMethod === "mobile_money" ? form.payoutNetwork : form.bankCode,
       },
     });
   };
@@ -377,28 +403,10 @@ function OnboardingForm() {
                 id={onboardingStepId(5)}
                 step={5}
                 icon={Landmark}
-                title="Bank details"
-                description="Account information for receiving payouts."
+                title="Payout details (UGX)"
+                description="Choose Uganda Mobile Money or Bank account to receive order payouts."
               >
-                <div className="grid gap-4 md:grid-cols-2">
-                  <Field label="Account holder" required>
-                    <Input
-                      value={form.accountHolderName}
-                      onChange={set("accountHolderName")}
-                      required
-                    />
-                  </Field>
-                  <Field label="Account number" required>
-                    <Input
-                      value={form.accountNumber}
-                      onChange={set("accountNumber")}
-                      required
-                    />
-                  </Field>
-                  <Field label="IFSC code" required>
-                    <Input value={form.ifscCode} onChange={set("ifscCode")} required />
-                  </Field>
-                </div>
+                <PayoutProfileFields form={form} setForm={setForm} set={set} />
               </FormSection>
 
               <FormSection

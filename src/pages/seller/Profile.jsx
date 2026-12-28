@@ -29,6 +29,7 @@ import {
 import { queryKeys } from "@/lib/queryKeys.js";
 import { useAuth } from "@/context/AuthContext.jsx";
 import { SecurityPasswordSection } from "@/components/seller/SecurityPasswordSection.jsx";
+import { PayoutProfileFields } from "@/components/seller/PayoutProfileFields.jsx";
 import { toast } from "sonner";
 
 const emptyDocuments = EMPTY_SELLER_DOCUMENTS;
@@ -81,6 +82,12 @@ function ProfileForm() {
     latitude: "",
     longitude: "",
     pickupPhone: "",
+    payoutMethod: "mobile_money",
+    payoutNetwork: "MTN",
+    payoutPhone: "",
+    bankCode: "",
+    bankName: "",
+    branchCode: "",
     accountHolderName: "",
     accountNumber: "",
     ifscCode: "",
@@ -111,8 +118,22 @@ function ProfileForm() {
             ? String(seller.address.coordinates.longitude)
             : "",
         pickupPhone: seller.tookan?.pickupPhone || "",
-        accountHolderName: seller.bankDetails?.accountHolderName || "",
-        accountNumber: seller.bankDetails?.accountNumber || "",
+        payoutMethod:
+          seller.payoutProfile?.method ||
+          (seller.bankDetails?.accountNumber ? "bank" : "mobile_money"),
+        payoutNetwork: seller.payoutProfile?.network || "MTN",
+        payoutPhone: seller.payoutProfile?.phoneNumber || "",
+        bankCode: seller.payoutProfile?.bankCode || seller.bankDetails?.ifscCode || "",
+        bankName: seller.payoutProfile?.bankName || "",
+        branchCode: seller.payoutProfile?.branchCode || "",
+        accountHolderName:
+          seller.payoutProfile?.accountHolderName ||
+          seller.bankDetails?.accountHolderName ||
+          "",
+        accountNumber:
+          seller.payoutProfile?.accountNumber ||
+          seller.bankDetails?.accountNumber ||
+          "",
         ifscCode: seller.bankDetails?.ifscCode || "",
         documents,
       });
@@ -186,6 +207,24 @@ function ProfileForm() {
       logo: serializeStoredImage(form.logo),
       banner: serializeStoredImage(form.banner),
       pickupPhone: form.pickupPhone || undefined,
+      payoutProfile:
+        form.payoutMethod === "mobile_money"
+          ? {
+              method: "mobile_money",
+              currency: "UGX",
+              network: form.payoutNetwork || "MTN",
+              phoneNumber: form.payoutPhone,
+              accountHolderName: form.accountHolderName || form.storeName,
+            }
+          : {
+              method: "bank",
+              currency: "UGX",
+              bankCode: form.bankCode,
+              bankName: form.bankName,
+              branchCode: form.branchCode,
+              accountNumber: form.accountNumber,
+              accountHolderName: form.accountHolderName || form.storeName,
+            },
       address: {
         addressLine: form.addressLine,
         city: form.city,
@@ -200,9 +239,10 @@ function ProfileForm() {
       payload.nationalId = form.nationalId;
       payload.documents = serializeSellerDocuments(form.documents);
       payload.bankDetails = {
-        accountHolderName: form.accountHolderName,
-        accountNumber: form.accountNumber,
-        ifscCode: form.ifscCode,
+        accountHolderName: form.accountHolderName || form.storeName,
+        accountNumber:
+          form.payoutMethod === "mobile_money" ? form.payoutPhone : form.accountNumber,
+        ifscCode: form.payoutMethod === "mobile_money" ? form.payoutNetwork : form.bankCode,
       };
     }
 
@@ -368,6 +408,17 @@ function ProfileForm() {
                 </FormSection>
               )}
 
+              {!isRejected && (
+                <FormSection
+                  step={4}
+                  icon={Landmark}
+                  title="Payout details (UGX)"
+                  description="Choose Uganda Mobile Money or Bank account for receiving order payouts."
+                >
+                  <PayoutProfileFields form={form} setForm={setForm} set={set} />
+                </FormSection>
+              )}
+
               {isRejected && (
                 <>
                   <FormSection
@@ -433,27 +484,11 @@ function ProfileForm() {
                   <FormSection
                     step={5}
                     icon={Landmark}
-                    title="Bank details"
-                    description="Account information for receiving payouts."
+                    title="Payout details (UGX)"
+                    description="Uganda Mobile Money or Bank account for receiving payouts."
                   >
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <Field label="Account holder *">
-                        <Input
-                          value={form.accountHolderName}
-                          onChange={set("accountHolderName")}
-                          required
-                        />
-                      </Field>
-                      <Field label="Account number *">
-                        <Input
-                          value={form.accountNumber}
-                          onChange={set("accountNumber")}
-                          required
-                        />
-                      </Field>
-                      <Field label="IFSC code *">
-                        <Input value={form.ifscCode} onChange={set("ifscCode")} required />
-                      </Field>
+                    <PayoutProfileFields form={form} setForm={setForm} set={set} />
+                    <div className="mt-4">
                       <Field label="National ID number *">
                         <Input value={form.nationalId} onChange={set("nationalId")} required />
                       </Field>

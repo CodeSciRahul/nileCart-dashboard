@@ -48,6 +48,29 @@ export const cancelShipmentTask = (shipmentId) =>
 export const approveReturnShipment = (shipmentId) =>
   apiClient.post(`/admin/shipments/${shipmentId}/approve-return`);
 
+export const markShipmentCodSettled = (shipmentId, payload = {}) =>
+  apiClient.patch(`/admin/shipments/${shipmentId}/cod-settle`, payload);
+
+export const getAdminPayoutSummary = () => apiClient.get("/admin/payouts/summary");
+
+export const getEligibleSellerPayouts = () =>
+  apiClient.get("/admin/payouts/eligible");
+
+export const listCodPendingShipments = () =>
+  apiClient.get("/admin/payouts/cod-pending");
+
+export const listAdminPayouts = (params) =>
+  apiClient.get("/admin/payouts", { params });
+
+export const previewSellerPayout = (sellerId) =>
+  apiClient.get(`/admin/payouts/sellers/${sellerId}/preview`);
+
+export const executeSellerPayout = (sellerId, payload = {}) =>
+  apiClient.post(`/admin/payouts/sellers/${sellerId}/pay`, payload);
+
+export const retryPayout = (payoutId) =>
+  apiClient.post(`/admin/payouts/${payoutId}/retry`);
+
 export const getTookanTeams = () => apiClient.get("/admin/tookan/teams");
 
 export const getTookanAgents = (params) =>

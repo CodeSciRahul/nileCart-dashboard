@@ -32,6 +32,7 @@ const sellerNav = [
   { to: "/seller/profile", label: "Profile", icon: User, approvedOnly: false },
   { to: "/seller/products", label: "Products", icon: Package, approvedOnly: true },
   { to: "/seller/orders", label: "Orders", icon: ShoppingCart, approvedOnly: true },
+  { to: "/seller/payouts", label: "Payouts", icon: Wallet, approvedOnly: true },
 ];
 
 const adminNav = [
